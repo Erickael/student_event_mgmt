@@ -1,7 +1,7 @@
-import "./App.css";
+import Login from "./pages/Login";
 
 function App() {
-  return <div className="font-bold">Helloooo</div>;
+  return <Login />;
 }
 
 export default App;
