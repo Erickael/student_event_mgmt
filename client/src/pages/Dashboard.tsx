@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import PortalHeader from "../components/PortalHeader";
+import { useAuth } from "../lib/auth-context";
 import {
   ApiError,
   cancelRegistration,
@@ -18,6 +19,7 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -218,7 +220,7 @@ export default function Dashboard() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => {
               const registrationClosed =
                 now !== null &&
@@ -251,15 +253,17 @@ export default function Dashboard() {
                       )}
                       <span
                         className={`ml-auto rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          event.seatsLeft > 0 && !registrationClosed
+                          registrationClosed
+                            ? "bg-muted text-muted-foreground"
+                            : event.seatsLeft > 0
                             ? "bg-emerald-50 text-emerald-800"
-                            : "bg-muted text-muted-foreground"
+                            : "bg-amber-50 text-amber-800"
                         }`}
                       >
-                        {event.seatsLeft > 0
-                          ? `${event.seatsLeft} seats left`
-                          : registrationClosed
-                            ? "Fully booked"
+                        {registrationClosed
+                          ? "Registration closed"
+                          : event.seatsLeft > 0
+                            ? `${event.seatsLeft} seats left`
                             : "Waitlist available"}
                       </span>
                     </div>
@@ -300,7 +304,7 @@ export default function Dashboard() {
                     <div className="mt-auto flex gap-2 pt-5">
                       <Link
                         to={`/events/${event.id}`}
-                        className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         Details
                       </Link>
@@ -308,7 +312,9 @@ export default function Dashboard() {
                         className="flex-1"
                         isDisabled={
                           busyEventId === event.id ||
-                          (!registration && registrationClosed)
+                          (!registration &&
+                            (registrationClosed ||
+                              user?.role !== "student"))
                         }
                         onPress={() =>
                           registration
@@ -322,6 +328,8 @@ export default function Dashboard() {
                             : "Registering..."
                           : registration
                             ? "Cancel registration"
+                            : user?.role !== "student"
+                              ? "Student registration only"
                             : registrationClosed
                               ? "Registration closed"
                               : event.seatsLeft > 0

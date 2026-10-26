@@ -4,10 +4,14 @@ import { Button } from "../components/ui/button";
 import PortalHeader from "../components/PortalHeader";
 import {
   ApiError,
+  cancelRegistration,
   getEvent,
+  getMyRegistrations,
   registerForEvent,
+  type EventRegistration,
   type EventSummary,
 } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: "full",
@@ -26,27 +30,37 @@ function getCountdown(target: number, now: number): string {
 
 export default function EventDetails() {
   const { id } = useParams();
+  const { user } = useAuth();
   const eventId = Number(id);
   const [event, setEvent] = useState<EventSummary | null>(null);
+  const [registration, setRegistration] = useState<EventRegistration | null>(
+    null,
+  );
   const [now, setNow] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRegistering, setIsRegistering] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [notice, setNotice] = useState("");
 
-  const loadEvent = useCallback(async () => {
+  const loadEvent = useCallback(async (showLoading = true) => {
     if (!Number.isSafeInteger(eventId) || eventId <= 0) {
-      Promise.resolve().then(() => {
-        setErrorMessage("This event link is invalid.");
-        setIsLoading(false);
-      });
+      setErrorMessage("This event link is invalid.");
+      setIsLoading(false);
       return;
     }
-    setIsLoading(true);
+    if (showLoading) setIsLoading(true);
     setErrorMessage("");
     try {
-      const result = await getEvent(eventId);
-      setEvent(result.event);
+      const [eventResult, registrationResult] = await Promise.all([
+        getEvent(eventId),
+        getMyRegistrations(),
+      ]);
+      setEvent(eventResult.event);
+      setRegistration(
+        registrationResult.registrations.find(
+          (item) => item.event.id === eventId && item.status !== "cancelled",
+        ) ?? null,
+      );
     } catch (error) {
       setErrorMessage(
         error instanceof ApiError
@@ -59,7 +73,7 @@ export default function EventDetails() {
   }, [eventId]);
 
   useEffect(() => {
-    void Promise.resolve().then(loadEvent);
+    void Promise.resolve().then(() => loadEvent());
   }, [loadEvent]);
 
   useEffect(() => {
@@ -69,7 +83,7 @@ export default function EventDetails() {
 
   const handleRegister = async () => {
     if (!event) return;
-    setIsRegistering(true);
+    setIsSubmitting(true);
     setErrorMessage("");
     setNotice("");
     try {
@@ -79,7 +93,7 @@ export default function EventDetails() {
           ? result.message
           : `${result.message} We could not send the confirmation email.`,
       );
-      await loadEvent();
+      await loadEvent(false);
     } catch (error) {
       setErrorMessage(
         error instanceof ApiError
@@ -87,7 +101,31 @@ export default function EventDetails() {
           : "Unable to register for this event.",
       );
     } finally {
-      setIsRegistering(false);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!registration) return;
+    setIsSubmitting(true);
+    setErrorMessage("");
+    setNotice("");
+    try {
+      const result = await cancelRegistration(registration.id);
+      setNotice(
+        result.promoted && !result.promotionEmailSent
+          ? `${result.message} We could not send the promotion email.`
+          : result.message,
+      );
+      await loadEvent(false);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to cancel this registration.",
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -196,18 +234,37 @@ export default function EventDetails() {
               )}
 
               <div className="lg:col-start-2">
+                {registration && (
+                  <p className="mb-3 rounded-xl bg-accent/10 p-3 text-sm font-medium capitalize text-accent">
+                    Your registration is {registration.status}.
+                  </p>
+                )}
                 <Button
                   className="w-full"
-                  isDisabled={registrationClosed || isRegistering}
-                  onPress={() => void handleRegister()}
+                  isDisabled={
+                    isSubmitting ||
+                    (!registration &&
+                      (registrationClosed || user?.role !== "student"))
+                  }
+                  onPress={() =>
+                    registration
+                      ? void handleCancel()
+                      : void handleRegister()
+                  }
                 >
-                  {registrationClosed
-                    ? "Registration closed"
-                    : isRegistering
-                      ? "Registering..."
-                      : event.seatsLeft > 0
-                        ? "Register for event"
-                        : "Join waitlist"}
+                  {isSubmitting
+                    ? registration
+                      ? "Cancelling..."
+                      : "Registering..."
+                    : registration
+                      ? "Cancel registration"
+                      : user?.role !== "student"
+                        ? "Student registration only"
+                        : registrationClosed
+                          ? "Registration closed"
+                          : event.seatsLeft > 0
+                            ? "Register for event"
+                            : "Join waitlist"}
                 </Button>
                 <p className="mt-3 text-xs text-muted-foreground">
                   Registration closes{" "}

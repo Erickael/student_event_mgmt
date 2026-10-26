@@ -19,6 +19,15 @@ function parsePositiveInteger(value: unknown, fallback: number): number | null {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -117,10 +126,7 @@ router.get("/", async (req: Request, res: Response) => {
     typeof req.query.category === "string" ? req.query.category.trim() : "";
   const date =
     typeof req.query.date === "string" ? req.query.date.trim() : "";
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ message: "Date must use YYYY-MM-DD format." });
-  }
-  if (date && Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+  if (date && !isValidDate(date)) {
     return res.status(400).json({ message: "Provide a valid date." });
   }
   const sort =
