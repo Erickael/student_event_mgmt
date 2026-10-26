@@ -122,7 +122,9 @@ h6 {
 
 :root {
   --background: #f5f7fb;
+  --bg: var(--background);
   --foreground: #1b1b27;
+  --text: var(--foreground);
   --card: #ffffff;
   --card-foreground: #1b1b27;
   --popover: #ffffff;
@@ -136,11 +138,46 @@ h6 {
   --accent: #2563eb;
   --accent-foreground: #ffffff;
   --destructive: #f43f5e;
+  --danger: var(--destructive);
   --destructive-foreground: #ffffff;
   --border: #e2e8f0;
   --input: #dbe3ef;
   --ring: #2563eb;
   --radius: 0.75rem;
+}
+
+.portal-nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.portal-menu-toggle,
+.portal-mobile-logout {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .portal-nav {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+  }
+
+  .portal-nav.is-open {
+    display: flex;
+  }
+
+  .portal-menu-toggle,
+  .portal-mobile-logout {
+    display: inline-flex;
+  }
+
+  .portal-desktop-logout {
+    display: none;
+  }
 }
 
 .dark {
@@ -181,6 +218,17 @@ h6 {
   * {
     @apply border-border outline-ring/50;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
   body {
     @apply bg-background text-foreground;
   }
@@ -193,5 +241,19 @@ h6 {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  nav a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 }

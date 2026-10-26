@@ -49,7 +49,9 @@ filters and 10-item pagination, event details and countdowns, registration and
 waitlisting, and cancellation with automatic promotion of the next waitlisted
 student. Event registration and cancellation serialize on the event row to
 protect seat counts. Registration and waitlist emails use the configured SMTP
-transport.
+transport. Only student accounts can create new event registrations; users can
+view their current registration status and cancel from both the event detail
+page and their registration list.
 
 API routes:
 
@@ -58,6 +60,35 @@ API routes:
 - `POST /api/events/:id/register` (student access token required)
 - `GET /api/my-registrations` (access token required)
 - `DELETE /api/registrations/:id` (access token required)
+
+## Alumni portal
+
+Alumni registration collects graduation year and degree, plus optional company,
+designation, and LinkedIn details. Alumni can update their profile, upload a
+JPEG/PNG/WebP profile image (2 MB maximum), browse the verified alumni
+directory, post jobs, comment on college news, and manage connection requests.
+Only admin-approved, active alumni are listed publicly or can post jobs.
+
+## Admin portal
+
+Admins can view portal statistics, manage events and banner uploads, search and
+suspend user accounts, approve alumni profiles, export event registrations as
+CSV, send messages to an event's registrants, and publish announcements.
+Every admin API checks the current database role; changing or suspending an
+account takes effect immediately for subsequent API requests.
+
+The demo admin account is `user5@example.test` with the local-only password
+`EventDemo1`. For a real deployment, bootstrap the first administrator through
+an authenticated, access-controlled database operation; never expose admin
+role assignment through public registration.
+
+Run `npm run migration:run` in the server folder before starting the backend.
+The additive migration creates the alumni approval/work-history fields,
+account active flag, news/comments, and connection tables.
+
+The API also applies Helmet security headers, strict configured-origin CORS,
+request-body validation, a five-attempt-per-15-minute login limiter, structured
+error responses, and secure upload size/type restrictions.
 
 The database migration is safe to rerun. The seed command inserts demo records
 without deleting or modifying existing records. Demo accounts are verified
