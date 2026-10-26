@@ -1,7 +1,7 @@
 import "reflect-metadata";
-import { config } from "dotenv";
+import "./config";
 import { DataSource } from "typeorm";
-import { User, UserRole } from "./entities/User";
+import { User } from "./entities/User";
 import { Event } from "./entities/Event";
 import {
   EventRegistration,
@@ -9,9 +9,6 @@ import {
 } from "./entities/EventRegistration";
 import { AlumniProfile } from "./entities/AlumniProfile";
 import { JobPost } from "./entities/JobPost";
-import path from "path";
-
-config({ path: path.join(__dirname, "/../.env") });
 
 export const AppDataSource = new DataSource({
   type: "mysql",
