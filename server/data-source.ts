@@ -9,6 +9,7 @@ import {
 } from "./entities/EventRegistration";
 import { AlumniProfile } from "./entities/AlumniProfile";
 import { JobPost } from "./entities/JobPost";
+import { AddEventCapacityCheck1730000000000 } from "./migrations/1730000000000-AddEventCapacityCheck";
 
 export const AppDataSource = new DataSource({
   type: "mysql",
@@ -18,6 +19,8 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD ?? "",
   database: process.env.DB_NAME ?? "event",
   entities: [User, Event, EventRegistration, AlumniProfile, JobPost],
+  migrations: [AddEventCapacityCheck1730000000000],
+  migrationsTableName: "migrations",
   synchronize: false,
   logging: process.env.NODE_ENV !== "production",
 });

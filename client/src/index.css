@@ -18,12 +18,20 @@
 @media (prefers-reduced-motion: no-preference) {
   html {
     interpolate-size: allow-keywords;
+    scroll-behavior: smooth;
   }
 }
 
 body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+::selection {
+  color: #ffffff;
+  background: #2563eb;
 }
 
 img,
@@ -113,25 +121,25 @@ h6 {
 }
 
 :root {
-  --background: #f8f9fa;
+  --background: #f5f7fb;
   --foreground: #1b1b27;
   --card: #ffffff;
   --card-foreground: #1b1b27;
   --popover: #ffffff;
   --popover-foreground: #1b1b27;
-  --primary: #1b1b27;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
   --secondary: #e2e8f0;
   --secondary-foreground: #1b1b27;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --accent: #3b82f6;
+  --accent: #2563eb;
   --accent-foreground: #ffffff;
   --destructive: #f43f5e;
   --destructive-foreground: #ffffff;
   --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #3b82f6;
+  --input: #dbe3ef;
+  --ring: #2563eb;
   --radius: 0.75rem;
 }
 

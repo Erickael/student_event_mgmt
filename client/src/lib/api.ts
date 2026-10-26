@@ -13,6 +13,48 @@ interface AuthResponse {
   user: AuthUser;
 }
 
+export interface EventSummary {
+  id: number;
+  title: string;
+  description: string;
+  date: string;
+  venue: string;
+  category: string;
+  capacity: number;
+  registrationDeadline: string;
+  bannerUrl: string | null;
+  seatsTaken: number;
+  seatsLeft: number;
+  organizer: {
+    id: number;
+    name: string;
+  };
+}
+
+export interface EventRegistration {
+  id: number;
+  status: "confirmed" | "waitlisted" | "cancelled";
+  registeredAt: string;
+  event: EventSummary;
+}
+
+interface EventListResponse {
+  events: EventSummary[];
+  categories: string[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+interface EventRegistrationResponse {
+  message: string;
+  status: "confirmed" | "waitlisted";
+  emailSent: boolean;
+}
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -30,6 +72,7 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
   authenticated = false,
+  retryAfterRefresh = true,
 ): Promise<T> {
   const headers = new Headers(options.headers);
 
@@ -46,6 +89,13 @@ async function request<T>(
     headers,
     credentials: "include",
   });
+
+  if (response.status === 401 && authenticated && retryAfterRefresh) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return request<T>(path, options, authenticated, false);
+    }
+  }
 
   let data: unknown;
   try {
@@ -107,6 +157,50 @@ export async function resetPassword(
     method: "POST",
     body: JSON.stringify({ newPassword }),
   });
+}
+
+export async function getEvents(filters: {
+  page?: number;
+  category?: string;
+  date?: string;
+  sort?: "date_asc" | "date_desc";
+} = {}): Promise<EventListResponse> {
+  const params = new URLSearchParams();
+  params.set("page", String(filters.page ?? 1));
+  if (filters.category) params.set("category", filters.category);
+  if (filters.date) params.set("date", filters.date);
+  if (filters.sort) params.set("sort", filters.sort);
+  return request(`/events?${params.toString()}`);
+}
+
+export async function getEvent(id: number): Promise<{ event: EventSummary }> {
+  return request(`/events/${id}`);
+}
+
+export async function registerForEvent(
+  id: number,
+): Promise<EventRegistrationResponse> {
+  return request(
+    `/events/${id}/register`,
+    { method: "POST" },
+    true,
+  );
+}
+
+export async function getMyRegistrations(): Promise<{
+  registrations: EventRegistration[];
+}> {
+  return request("/my-registrations", {}, true);
+}
+
+export async function cancelRegistration(
+  id: number,
+): Promise<{
+  message: string;
+  promoted: boolean;
+  promotionEmailSent: boolean;
+}> {
+  return request(`/registrations/${id}`, { method: "DELETE" }, true);
 }
 
 export function refreshSession(): Promise<AuthResponse | null> {

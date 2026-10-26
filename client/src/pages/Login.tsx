@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Eye, EyeOff } from "lucide-react";
+import { CalendarDays, Eye, EyeOff } from "lucide-react";
 import { ApiError, register } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
@@ -139,9 +139,9 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <motion.div layout className="w-full max-w-md">
-        <Card className="w-full shadow-chill border-0 sm:p-2 overflow-hidden">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-background to-slate-100 px-4 py-8">
+      <motion.div layout className="w-full max-w-xl">
+        <Card className="w-full overflow-hidden rounded-3xl border-0 bg-card shadow-xl shadow-slate-900/5 sm:p-2">
           <Tabs
             selectedKey={activeTab}
             onSelectionChange={(key) =>
@@ -149,6 +149,12 @@ export default function Login() {
             }
           >
             <CardHeader className="text-center space-y-4 pb-6">
+              <div className="mb-1 flex items-center justify-center gap-2 text-sm font-bold tracking-wide text-accent">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-accent/10">
+                  <CalendarDays aria-hidden="true" size={18} />
+                </span>
+                CAMPUS EVENTS
+              </div>
               <div className="relative h-[60px] w-full">
                 <AnimatePresence initial={false} mode="wait">
                   <motion.div
@@ -183,7 +189,11 @@ export default function Login() {
             <CardContent>
               {(message || verificationMessage) && (
                 <p
-                  role="status"
+                  role={
+                    isError || (!message && verificationError)
+                      ? "alert"
+                      : "status"
+                  }
                   className={`mb-4 text-sm text-center font-medium ${
                     isError || (!message && verificationError)
                       ? "text-destructive"
@@ -204,7 +214,7 @@ export default function Login() {
                 >
                   {activeTab === "login" ? (
                     <form
-                      className="flex flex-col gap-5 mt-4"
+                      className="mt-4 flex flex-col gap-5"
                       onSubmit={handleLogin}
                     >
                       <div className="flex flex-col gap-2.5">
@@ -219,7 +229,6 @@ export default function Login() {
                           required
                           autoComplete="email"
                           placeholder="student@college.edu"
-                          className="bg-muted/50 border-transparent focus-visible:border-ring h-11 px-4"
                         />
                       </div>
                       <div className="flex flex-col gap-2.5">
@@ -243,13 +252,13 @@ export default function Login() {
                             required
                             autoComplete="current-password"
                             placeholder="••••••••"
-                            className="bg-muted/50 border-transparent focus-visible:border-ring pr-10 h-11 px-4"
+                            className="pr-10"
                           />
                           <button
                             type="button"
                             aria-label={showPassword ? "Hide password" : "Show password"}
                             onClick={() => setShowPassword((value) => !value)}
-                            className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                            className="absolute right-1 top-1 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                           </button>
@@ -265,7 +274,7 @@ export default function Login() {
                     </form>
                   ) : (
                     <form
-                      className="flex flex-col gap-3 mt-4"
+                      className="mt-4 flex flex-col gap-4"
                       onSubmit={handleRegister}
                     >
                       <div className="flex flex-col gap-1.5">
@@ -319,7 +328,7 @@ export default function Login() {
                           </p>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                           <label htmlFor="register-role" className="text-sm font-medium">
                             Role
@@ -330,7 +339,7 @@ export default function Login() {
                             onChange={(event) =>
                               setRole(event.target.value as "student" | "alumni")
                             }
-                            className="w-full h-11 px-3 rounded-chill bg-muted/50 border-transparent text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
                           >
                             <option value="student">Student</option>
                             <option value="alumni">Alumni</option>
@@ -392,7 +401,7 @@ export default function Login() {
                             type="button"
                             aria-label={showPassword ? "Hide password" : "Show password"}
                             onClick={() => setShowPassword((value) => !value)}
-                            className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                            className="absolute right-1 top-1 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                           </button>
@@ -419,7 +428,7 @@ export default function Login() {
                                 }`}
                               />
                             </div>
-                            <div className="grid grid-cols-3 gap-1 text-[11px]">
+                            <div className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-3">
                               <span
                                 className={
                                   passwordLengthIsValid
@@ -486,7 +495,7 @@ export default function Login() {
                             onClick={() =>
                               setShowConfirmPassword((value) => !value)
                             }
-                            className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                            className="absolute right-1 top-1 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {showConfirmPassword ? (
                               <EyeOff size={18} />

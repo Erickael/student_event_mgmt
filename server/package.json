@@ -2,7 +2,10 @@
   "scripts": {
     "dev": "nodemon --exec tsx server.ts",
     "schema:log": "tsx ./node_modules/typeorm/cli.js schema:log -d ./data-source.ts",
-    "schema:sync": "tsx ./node_modules/typeorm/cli.js schema:sync -d ./data-source.ts"
+    "schema:sync": "tsx ./node_modules/typeorm/cli.js schema:sync -d ./data-source.ts",
+    "migration:run": "tsx ./node_modules/typeorm/cli.js migration:run -d ./data-source.ts",
+    "migration:revert": "tsx ./node_modules/typeorm/cli.js migration:revert -d ./data-source.ts",
+    "seed": "tsx seed.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

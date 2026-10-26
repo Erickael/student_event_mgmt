@@ -62,8 +62,8 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-chill border-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-background to-slate-100 px-4 py-8">
+      <Card className="w-full max-w-md rounded-3xl border-0 bg-card shadow-xl shadow-slate-900/5">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-2xl font-bold">
             Create New Password
@@ -85,13 +85,13 @@ export default function ResetPassword() {
                   onChange={(event) => setNewPassword(event.target.value)}
                   autoComplete="new-password"
                   required
-                  className="bg-muted/50 border-transparent focus-visible:border-ring pr-10 h-11 px-4"
+                  className="pr-10"
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                  className="absolute right-1 top-1 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -104,7 +104,7 @@ export default function ResetPassword() {
 
             {message && (
               <p
-                role="status"
+                role={isError ? "alert" : "status"}
                 className={`text-sm text-center font-medium ${
                   isError ? "text-destructive" : "text-emerald-600"
                 }`}

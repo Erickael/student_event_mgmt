@@ -4,6 +4,10 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { AppDataSource } from "./data-source";
 import authRoutes from "./routes/auth";
+import eventsRoutes, {
+  myRegistrationsRouter,
+  registrationsRouter,
+} from "./routes/events";
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -18,6 +22,9 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/events", eventsRoutes);
+app.use("/api/my-registrations", myRegistrationsRouter);
+app.use("/api/registrations", registrationsRouter);
 
 app.get("/health", (req, res) => {
   res.json({ status: "API Health Status : Fine" });

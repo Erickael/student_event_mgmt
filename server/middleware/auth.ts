@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import type { ParamsDictionary } from "express-serve-static-core";
 import jwt from "jsonwebtoken";
 import { jwtSecret } from "../config";
 
@@ -8,7 +9,9 @@ export interface JwtPayload {
   role: string;
 }
 
-export interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest<
+  Params extends ParamsDictionary = ParamsDictionary,
+> extends Request<Params> {
   user?: JwtPayload;
 }
 

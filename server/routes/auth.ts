@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { sendEmail } from "../utils/mailer";
 import { AppDataSource } from "../data-source";
 import { User, UserRole } from "../entities/User";
-import { passwordResetSecret, jwtSecret } from "../config";
+import { passwordResetSecret, jwtSecret, refreshSecret } from "../config";
 
 const router = Router();
 const userRepository = AppDataSource.getRepository(User);
@@ -92,7 +92,7 @@ function generateTokens(user: User) {
 
   const refreshToken = jwt.sign(
     { userId: user.user_id, type: "refresh" },
-    jwtSecret,
+    refreshSecret,
     { expiresIn: "7d" },
   );
 
@@ -231,7 +231,7 @@ router.post("/refresh", async (req: Request, res: Response) => {
 
   let decoded: JwtPayload;
   try {
-    decoded = verifyToken(refreshToken, jwtSecret);
+    decoded = verifyToken(refreshToken, refreshSecret);
   } catch {
     res.clearCookie("refreshToken", refreshCookieOptions);
     return res.status(401).json({ message: "Expired or invalid refresh token." });
@@ -271,7 +271,7 @@ router.post("/logout", async (req: Request, res: Response) => {
     if (typeof refreshToken === "string") {
       let decoded: JwtPayload | null = null;
       try {
-        decoded = verifyToken(refreshToken, jwtSecret);
+        decoded = verifyToken(refreshToken, refreshSecret);
       } catch {
         // The cookie is cleared below even when the token has expired.
       }

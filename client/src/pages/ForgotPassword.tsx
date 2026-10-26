@@ -39,8 +39,8 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-chill border-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-background to-slate-100 px-4 py-8">
+      <Card className="w-full max-w-md rounded-3xl border-0 bg-card shadow-xl shadow-slate-900/5">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
           <CardDescription>
@@ -62,13 +62,12 @@ export default function ForgotPassword() {
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
                 required
-                className="bg-muted/50 border-transparent focus-visible:border-ring h-11 px-4"
               />
             </div>
 
             {message && (
               <p
-                role="status"
+                role={isError ? "alert" : "status"}
                 className={`text-sm text-center font-medium ${
                   isError ? "text-destructive" : "text-emerald-600"
                 }`}
