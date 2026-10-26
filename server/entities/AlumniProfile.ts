@@ -50,6 +50,12 @@ export class AlumniProfile {
   @Column("varchar", { length: 2048, nullable: true })
   profile_pic_url!: string | null;
 
+  @Column("boolean", { default: false, nullable: false })
+  is_approved!: boolean;
+
+  @Column("text", { nullable: true })
+  work_history!: string | null;
+
   @OneToMany(() => JobPost, (job) => job.alumni)
   job_posts!: JobPost[];
 }

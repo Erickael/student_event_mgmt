@@ -46,6 +46,9 @@ export class User {
   @Column("boolean", { default: false, nullable: false })
   is_verified!: boolean;
 
+  @Column("boolean", { default: true, nullable: false })
+  is_active!: boolean;
+
   @Column("varchar", { length: 512, nullable: true })
   refresh_token!: string | null;
 

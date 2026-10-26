@@ -2,13 +2,39 @@ import { createHash, timingSafeEqual } from "crypto";
 import { Router, Request, Response } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import bcrypt from "bcryptjs";
+import { body, validationResult } from "express-validator";
+import rateLimit from "express-rate-limit";
 import { sendEmail } from "../utils/mailer";
 import { AppDataSource } from "../data-source";
 import { User, UserRole } from "../entities/User";
+import { AlumniProfile } from "../entities/AlumniProfile";
 import { passwordResetSecret, jwtSecret, refreshSecret } from "../config";
 
 const router = Router();
 const userRepository = AppDataSource.getRepository(User);
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many login attempts. Try again in 15 minutes.",
+    code: 429,
+  },
+});
+const rejectInvalidFields = (req: Request, res: Response, next: () => void) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      message: "Please check the submitted fields.",
+      errors: errors
+        .array()
+        .map((error) => ({ message: error.msg })),
+    });
+    return;
+  }
+  next();
+};
 const resetRequestMessage =
   "If an account exists, a reset link has been sent.";
 const passwordRequirements =
@@ -107,10 +133,24 @@ function publicUser(user: User) {
   };
 }
 
-router.post("/register", async (req: Request, res: Response) => {
+router.post(
+  "/register",
+  body("email").isEmail().withMessage("Provide a valid email address."),
+  body("password")
+    .isLength({ min: 8 })
+    .matches(/[A-Z]/)
+    .matches(/[0-9]/)
+    .withMessage(passwordRequirements),
+  body("role").isIn([UserRole.STUDENT, UserRole.ALUMNI]),
+  rejectInvalidFields,
+  async (req: Request, res: Response) => {
   const { name, email, role, college_id: collegeId, password } = req.body ?? {};
+  const { graduationYear, degree, company, designation, linkedinUrl } =
+    req.body ?? {};
   const normalizedEmail =
     typeof email === "string" ? email.trim().toLowerCase() : "";
+  const parsedGraduationYear = Number(graduationYear);
+  const currentYear = new Date().getFullYear();
 
   if (
     typeof name !== "string" ||
@@ -121,7 +161,19 @@ router.post("/register", async (req: Request, res: Response) => {
     typeof collegeId !== "string" ||
     !/^[a-zA-Z0-9]{3,15}$/.test(collegeId.trim()) ||
     (role !== UserRole.STUDENT && role !== UserRole.ALUMNI) ||
-    !isValidPassword(password)
+    !isValidPassword(password) ||
+    (role === UserRole.ALUMNI &&
+      (!Number.isInteger(parsedGraduationYear) ||
+        parsedGraduationYear < 1950 ||
+        parsedGraduationYear > currentYear + 10 ||
+        typeof degree !== "string" ||
+        degree.trim().length < 2 ||
+        degree.trim().length > 100 ||
+        (company !== undefined && typeof company !== "string") ||
+        (designation !== undefined && typeof designation !== "string") ||
+        (linkedinUrl &&
+          (typeof linkedinUrl !== "string" ||
+            !/^https:\/\/(www\.)?linkedin\.com\//i.test(linkedinUrl)))))
   ) {
     return res.status(400).json({
       message: `Provide valid registration details. ${passwordRequirements}`,
@@ -151,8 +203,28 @@ router.post("/register", async (req: Request, res: Response) => {
         password_hash: passwordHash,
         is_verified: false,
         refresh_token: null,
+        is_active: true,
       });
       await repository.save(user);
+      if (role === UserRole.ALUMNI) {
+        await manager.getRepository(AlumniProfile).save(
+          manager.getRepository(AlumniProfile).create({
+            user_id: user.user_id,
+            graduation_year: parsedGraduationYear,
+            degree: degree.trim(),
+            company: typeof company === "string" ? company.trim().slice(0, 150) || null : null,
+            designation:
+              typeof designation === "string"
+                ? designation.trim().slice(0, 150) || null
+                : null,
+            linkedin_url:
+              typeof linkedinUrl === "string"
+                ? linkedinUrl.trim().slice(0, 255) || null
+                : null,
+            is_approved: false,
+          }),
+        );
+      }
       await sendVerificationEmail(user);
       return "created" as const;
     });
@@ -173,9 +245,16 @@ router.post("/register", async (req: Request, res: Response) => {
     console.error("Registration Error:", error);
     return res.status(500).json({ message: "Unable to create the account." });
   }
-});
+  },
+);
 
-router.post("/login", async (req: Request, res: Response) => {
+router.post(
+  "/login",
+  loginLimiter,
+  body("email").isEmail().withMessage("Provide a valid email address."),
+  body("password").isString().notEmpty().withMessage("Password is required."),
+  rejectInvalidFields,
+  async (req: Request, res: Response) => {
   try {
     const email =
       typeof req.body?.email === "string"
@@ -193,6 +272,9 @@ router.post("/login", async (req: Request, res: Response) => {
     const user = await userRepository.findOneBy({ email });
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials." });
+    }
+    if (!user.is_active) {
+      return res.status(403).json({ message: "This account has been suspended." });
     }
 
     if (!user.is_verified) {
@@ -216,7 +298,8 @@ router.post("/login", async (req: Request, res: Response) => {
       message: "Login successful.",
       accessToken,
       user: publicUser(user),
-    });
+      },
+    );
   } catch (error) {
     console.error("Login Error:", error);
     return res.status(500).json({ message: "Internal server error." });
@@ -244,7 +327,11 @@ router.post("/refresh", async (req: Request, res: Response) => {
 
   try {
     const user = await userRepository.findOneBy({ user_id: decoded.userId });
-    if (!user || !tokenMatchesHash(refreshToken, user.refresh_token)) {
+    if (
+      !user ||
+      !user.is_active ||
+      !tokenMatchesHash(refreshToken, user.refresh_token)
+    ) {
       res.clearCookie("refreshToken", refreshCookieOptions);
       return res.status(401).json({ message: "Invalid refresh token." });
     }
@@ -338,7 +425,11 @@ router.get(
   },
 );
 
-router.post("/forgot-password", async (req: Request, res: Response) => {
+router.post(
+  "/forgot-password",
+  body("email").isEmail().withMessage("Provide a valid email address."),
+  rejectInvalidFields,
+  async (req: Request, res: Response) => {
   const email =
     typeof req.body?.email === "string"
       ? req.body.email.trim().toLowerCase()
@@ -378,10 +469,17 @@ router.post("/forgot-password", async (req: Request, res: Response) => {
     console.error("Forgot Password Error:", error);
     return res.status(500).json({ message: "Unable to process the request." });
   }
-});
+  },
+);
 
 router.post(
   "/reset-password/:token",
+  body("newPassword")
+    .isLength({ min: 8 })
+    .matches(/[A-Z]/)
+    .matches(/[0-9]/)
+    .withMessage(passwordRequirements),
+  rejectInvalidFields,
   async (req: Request<{ token: string }>, res: Response) => {
     const newPassword: unknown = req.body?.newPassword;
     if (!isValidPassword(newPassword)) {

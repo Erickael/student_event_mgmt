@@ -16,6 +16,7 @@ import { ApiError, register } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 type AuthTab = "login" | "register";
+const currentYear = new Date().getFullYear();
 
 interface LoginLocationState {
   notice?: string;
@@ -37,6 +38,11 @@ export default function Login() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [collegeId, setCollegeId] = useState("");
+  const [graduationYear, setGraduationYear] = useState("");
+  const [degree, setDegree] = useState("");
+  const [company, setCompany] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
   const [role, setRole] = useState<"student" | "alumni">("student");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -47,6 +53,11 @@ export default function Login() {
   const nameIsValid = /^[a-zA-Z\s]{2,}$/.test(name.trim());
   const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const collegeIdIsValid = /^[a-zA-Z0-9]{3,15}$/.test(collegeId.trim());
+  const graduationYearIsValid =
+    Number.isInteger(Number(graduationYear)) &&
+    Number(graduationYear) >= 1950 &&
+    Number(graduationYear) <= currentYear + 10;
+  const degreeIsValid = degree.trim().length >= 2;
   const passwordLengthIsValid = password.length >= 8;
   const passwordHasUppercase = /[A-Z]/.test(password);
   const passwordHasNumber = /[0-9]/.test(password);
@@ -61,6 +72,7 @@ export default function Login() {
     nameIsValid &&
     emailIsValid &&
     collegeIdIsValid &&
+    (role !== "alumni" || (graduationYearIsValid && degreeIsValid)) &&
     passwordIsValid &&
     passwordsMatch;
 
@@ -120,6 +132,15 @@ export default function Login() {
         role,
         college_id: collegeId.trim(),
         password,
+        ...(role === "alumni"
+          ? {
+              graduationYear: Number(graduationYear),
+              degree: degree.trim(),
+              company: company.trim(),
+              designation: designation.trim(),
+              linkedinUrl: linkedinUrl.trim(),
+            }
+          : {}),
       });
       setIsError(false);
       setMessage(result.message);
@@ -373,6 +394,83 @@ export default function Login() {
                           )}
                         </div>
                       </div>
+                      {role === "alumni" && (
+                        <div className="space-y-4 rounded-2xl border bg-muted/30 p-4">
+                          <div>
+                            <h3 className="text-sm font-semibold">Alumni details</h3>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              These details help verify and complete your alumni profile.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="register-graduation-year" className="text-sm font-medium">
+                                Graduation year
+                              </label>
+                              <Input
+                                id="register-graduation-year"
+                                type="number"
+                                min={1950}
+                                max={currentYear + 10}
+                                value={graduationYear}
+                                onChange={(event) => setGraduationYear(event.target.value)}
+                                onBlur={() => markTouched("graduationYear")}
+                                required
+                                aria-invalid={touched.graduationYear && !graduationYearIsValid}
+                                placeholder="2020"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="register-degree" className="text-sm font-medium">
+                                Degree / program
+                              </label>
+                              <Input
+                                id="register-degree"
+                                value={degree}
+                                onChange={(event) => setDegree(event.target.value)}
+                                onBlur={() => markTouched("degree")}
+                                required
+                                aria-invalid={touched.degree && !degreeIsValid}
+                                placeholder="B.Tech Computer Science"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="register-company" className="text-sm font-medium">
+                                Current company <span className="font-normal text-muted-foreground">(optional)</span>
+                              </label>
+                              <Input
+                                id="register-company"
+                                value={company}
+                                onChange={(event) => setCompany(event.target.value)}
+                                placeholder="Company"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="register-designation" className="text-sm font-medium">
+                                Designation <span className="font-normal text-muted-foreground">(optional)</span>
+                              </label>
+                              <Input
+                                id="register-designation"
+                                value={designation}
+                                onChange={(event) => setDesignation(event.target.value)}
+                                placeholder="Software Engineer"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="register-linkedin" className="text-sm font-medium">
+                              LinkedIn profile <span className="font-normal text-muted-foreground">(optional)</span>
+                            </label>
+                            <Input
+                              id="register-linkedin"
+                              type="url"
+                              value={linkedinUrl}
+                              onChange={(event) => setLinkedinUrl(event.target.value)}
+                              placeholder="https://www.linkedin.com/in/your-profile"
+                            />
+                          </div>
+                        </div>
+                      )}
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor="register-password" className="text-sm font-medium">
                           Password

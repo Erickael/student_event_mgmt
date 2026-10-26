@@ -9,6 +9,7 @@ import {
 import { Suspense, lazy } from "react";
 import { AuthProvider } from "./lib/auth-provider";
 import { useAuth } from "./lib/auth-context";
+import ApiToastHost from "./components/ApiToastHost";
 
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -16,6 +17,12 @@ const EventDetails = lazy(() => import("./pages/EventDetails"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const MyRegistrations = lazy(() => import("./pages/MyRegistrations"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const AlumniDirectory = lazy(() => import("./pages/AlumniDirectory"));
+const AlumniProfile = lazy(() => import("./pages/AlumniProfile"));
+const JobsBoard = lazy(() => import("./pages/JobsBoard"));
+const NetworkPage = lazy(() => import("./pages/NetworkPage"));
+const NewsPage = lazy(() => import("./pages/NewsPage"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 function ProtectedRoute() {
   const { user, isLoading } = useAuth();
@@ -38,10 +45,20 @@ function ProtectedRoute() {
   );
 }
 
+function RoleRoute({ roles }: { roles: string[] }) {
+  const { user } = useAuth();
+  return user && roles.includes(user.role) ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/dashboard" replace />
+  );
+}
+
 function App() {
   return (
     <Router>
       <AuthProvider>
+        <ApiToastHost />
         <Suspense
           fallback={
             <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -59,10 +76,20 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/events/:id" element={<EventDetails />} />
+              <Route path="/alumni" element={<AlumniDirectory />} />
+              <Route path="/jobs" element={<JobsBoard />} />
+              <Route path="/news" element={<NewsPage />} />
               <Route
                 path="/my-registrations"
                 element={<MyRegistrations />}
               />
+              <Route element={<RoleRoute roles={["alumni"]} />}>
+                <Route path="/profile" element={<AlumniProfile />} />
+                <Route path="/network" element={<NetworkPage />} />
+              </Route>
+              <Route element={<RoleRoute roles={["admin"]} />}>
+                <Route path="/admin" element={<AdminDashboard />} />
+              </Route>
             </Route>
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>

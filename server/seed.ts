@@ -5,6 +5,12 @@ import { AlumniProfile } from "./entities/AlumniProfile";
 import { Event } from "./entities/Event";
 import { EventRegistration, RegistrationStatus } from "./entities/EventRegistration";
 import { JobPost } from "./entities/JobPost";
+import { NewsComment } from "./entities/NewsComment";
+import { NewsPost } from "./entities/NewsPost";
+import {
+  AlumniConnection,
+  ConnectionStatus,
+} from "./entities/AlumniConnection";
 import { User, UserRole } from "./entities/User";
 
 const demoPassword = "EventDemo1";
@@ -51,6 +57,18 @@ async function seed(): Promise<void> {
           role: UserRole.ADMIN,
           collegeId: "college1",
         },
+        {
+          email: "user6@example.test",
+          name: "user6",
+          role: UserRole.ALUMNI,
+          collegeId: "college2",
+        },
+        {
+          email: "user7@example.test",
+          name: "user7",
+          role: UserRole.ALUMNI,
+          collegeId: "college2",
+        },
       ];
       const passwordHash = await bcrypt.hash(demoPassword, 10);
       const seedUsers: User[] = [];
@@ -88,8 +106,55 @@ async function seed(): Promise<void> {
             linkedin_url: null,
             bio: "alumni profile 1",
             profile_pic_url: null,
+            is_approved: true,
           }),
         );
+      } else if (!profile.is_approved) {
+        profile.is_approved = true;
+        profile = await manager.getRepository(AlumniProfile).save(profile);
+      }
+
+      const pendingAlumnus = seedUsers[5];
+      const pendingProfile = await manager
+        .getRepository(AlumniProfile)
+        .findOneBy({ user_id: pendingAlumnus.user_id });
+      if (!pendingProfile) {
+        await manager.getRepository(AlumniProfile).save(
+          manager.getRepository(AlumniProfile).create({
+            user_id: pendingAlumnus.user_id,
+            graduation_year: 2022,
+            degree: "degree2",
+            company: "company2",
+            designation: "designation2",
+            linkedin_url: null,
+            bio: "alumni profile awaiting verification",
+            profile_pic_url: null,
+            is_approved: false,
+          }),
+        );
+      }
+
+      const approvedAlumnus = seedUsers[6];
+      const approvedProfile = await manager
+        .getRepository(AlumniProfile)
+        .findOneBy({ user_id: approvedAlumnus.user_id });
+      if (!approvedProfile) {
+        await manager.getRepository(AlumniProfile).save(
+          manager.getRepository(AlumniProfile).create({
+            user_id: approvedAlumnus.user_id,
+            graduation_year: 2018,
+            degree: "degree3",
+            company: "company3",
+            designation: "designation3",
+            linkedin_url: null,
+            bio: "alumni profile 3",
+            profile_pic_url: null,
+            is_approved: true,
+          }),
+        );
+      } else if (!approvedProfile.is_approved) {
+        approvedProfile.is_approved = true;
+        await manager.getRepository(AlumniProfile).save(approvedProfile);
       }
 
       const jobs = manager.getRepository(JobPost);
@@ -195,6 +260,61 @@ async function seed(): Promise<void> {
             }),
           );
         }
+      }
+
+      const newsRepository = manager.getRepository(NewsPost);
+      let welcomePost = await newsRepository.findOneBy({
+        title: "Welcome to the alumni community",
+        author_id: seedUsers[4].user_id,
+      });
+      if (!welcomePost) {
+        welcomePost = await newsRepository.save(
+          newsRepository.create({
+            title: "Welcome to the alumni community",
+            body: "Stay connected with campus news, career opportunities, and fellow alumni.",
+            author_id: seedUsers[4].user_id,
+          }),
+        );
+      }
+      const comments = manager.getRepository(NewsComment);
+      const welcomeComment = await comments.findOneBy({
+        news_id: welcomePost.news_id,
+        user_id: seedUsers[3].user_id,
+      });
+      if (!welcomeComment) {
+        await comments.save(
+          comments.create({
+            news_id: welcomePost.news_id,
+            user_id: seedUsers[3].user_id,
+            body: "Excited to stay connected with everyone!",
+          }),
+        );
+      }
+      const connections = manager.getRepository(AlumniConnection);
+      await connections.delete({
+        requester_id: seedUsers[3].user_id,
+        receiver_id: pendingAlumnus.user_id,
+        status: ConnectionStatus.PENDING,
+      });
+      const connectionExists = await connections
+        .createQueryBuilder("connection")
+        .where(
+          "(connection.requester_id = :requester AND connection.receiver_id = :receiver) OR " +
+            "(connection.requester_id = :receiver AND connection.receiver_id = :requester)",
+          {
+            requester: seedUsers[3].user_id,
+            receiver: approvedAlumnus.user_id,
+          },
+        )
+        .getExists();
+      if (!connectionExists) {
+        await connections.save(
+          connections.create({
+            requester_id: seedUsers[3].user_id,
+            receiver_id: approvedAlumnus.user_id,
+            status: ConnectionStatus.PENDING,
+          }),
+        );
       }
     });
 
